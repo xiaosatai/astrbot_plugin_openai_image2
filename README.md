@@ -1,4 +1,5 @@
 # AstrBot OpenAI Image 2
+（本项目代码完全由AI生成）
 
 一个面向中转站和 OpenAI 兼容接口的 AstrBot 绘图插件。插件围绕 `gpt-image-1`、`gpt-image-2` 以及中转站兼容图片接口设计，重点解决 AstrBot 群聊/私聊里的自然语言生图、带图重绘、局部编辑和多步信息收集后生图。
 
