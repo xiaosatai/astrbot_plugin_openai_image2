@@ -1,0 +1,252 @@
+{
+  "api_key": {
+    "description": "API Key",
+    "type": "string",
+    "default": "",
+    "hint": "中转站或 OpenAI 兼容接口的 API Key，不需要手动加 Bearer 前缀。"
+  },
+  "base_url": {
+    "description": "Base URL",
+    "type": "string",
+    "default": "https://api.openai.com/v1",
+    "hint": "支持填写带 /v1 或不带 /v1 的地址，例如 https://api.openai.com/v1 或你的中转站地址。"
+  },
+  "model": {
+    "description": "默认模型",
+    "type": "string",
+    "default": "gpt-image-1",
+    "hint": "图片模型名称，可按中转站要求自定义。"
+  },
+  "extra_headers": {
+    "description": "额外请求头",
+    "type": "text",
+    "default": "User-Agent: curl/8.0.1",
+    "hint": "推荐使用多行 Key: Value 格式；也兼容 JSON。示例：User-Agent: curl/8.0.1"
+  },
+  "timeout_seconds": {
+    "description": "请求超时(秒)",
+    "type": "float",
+    "default": 180,
+    "hint": "图片生成通常较慢，建议设置 60-300 秒。"
+  },
+  "default_size": {
+    "description": "默认尺寸",
+    "type": "string",
+    "options": [
+      "auto",
+      "1024x1024",
+      "1152x896",
+      "896x1152",
+      "1344x768",
+      "768x1344",
+      "1536x1024",
+      "1024x1536",
+      "2048x2048",
+      "2048x1152",
+      "1152x2048",
+      "3840x2160",
+      "2160x3840"
+    ],
+    "default": "auto",
+    "hint": "用于文生图、图生图和局部编辑的默认尺寸。支持 auto 和 12 个常见分辨率，最高到 3840x2160。"
+  },
+  "default_quality": {
+    "description": "默认质量",
+    "type": "string",
+    "options": [
+      "auto",
+      "high",
+      "medium",
+      "low"
+    ],
+    "default": "auto",
+    "hint": "仅支持的模型会生效。"
+  },
+  "default_n": {
+    "description": "默认生成张数",
+    "type": "int",
+    "default": 1,
+    "hint": "范围建议 1-10。"
+  },
+  "mix_route": {
+    "description": "文加图路由",
+    "type": "string",
+    "options": [
+      "edits",
+      "generations"
+    ],
+    "default": "edits",
+    "hint": "gpt-image-2 官方推荐参考图编辑走 edits；若中转站兼容性特殊，可切到 generations 试验。"
+  },
+  "edit_retry_strategy": {
+    "description": "编辑重试策略",
+    "type": "string",
+    "options": [
+      "full",
+      "minimal_only",
+      "image_only",
+      "image_array_only"
+    ],
+    "default": "full",
+    "hint": "用于控制 edits 接口的字段名重试组合，避免每次都等待完整 4 轮超时。"
+  },
+  "response_format": {
+    "description": "返回格式",
+    "type": "string",
+    "options": [
+      "auto",
+      "b64_json",
+      "url"
+    ],
+    "default": "auto",
+    "hint": "插件内部会兼容 url 和 b64_json；编辑接口在 gpt-image-1 下通常只支持 b64_json。"
+  },
+  "max_input_images": {
+    "description": "最大输入图片数",
+    "type": "int",
+    "default": 8,
+    "hint": "限制一次指令最多读取多少张输入图片。"
+  },
+  "mode_timeout_seconds": {
+    "description": "输入模式超时(秒)",
+    "type": "int",
+    "default": 300,
+    "hint": "超过该时间未继续输入，输入模式会自动失效。"
+  },
+  "send_progress_notice": {
+    "description": "发送处理中提示",
+    "type": "bool",
+    "default": true,
+    "hint": "开启后，调用接口前会先回复一条处理中提示。"
+  },
+  "reply_to_source_message": {
+    "description": "引用原消息",
+    "type": "bool",
+    "default": false,
+    "hint": "关闭后，结果消息不再引用原消息，可避免 QQ 将参考图显示在回复卡片中。"
+  },
+  "natural_language_trigger_enabled": {
+    "description": "启用自然语言触发生图",
+    "type": "bool",
+    "default": true,
+    "hint": "自然语言生图总开关。开启后会注册 LLM 生图工具，并允许普通自然语言请求触发生图；原有 /img 等命令不受影响。"
+  },
+  "natural_language_direct_route_enabled": {
+    "description": "自然语言直接触发 image2",
+    "type": "bool",
+    "default": true,
+    "hint": "开启后，像“生成一个赛博都市”这类简单生图请求会被插件直接接管并调用 image2，避免被其他工具抢走。"
+  },
+  "natural_language_multistep_passthrough_enabled": {
+    "description": "多步生图请求放行给 LLM",
+    "type": "bool",
+    "default": true,
+    "hint": "开启后，包含“先搜索/联网/查资料/分析，然后再画”等多步意图的自然语言请求不会被直接拦截，会先交给 LLM 和其他工具处理，最后可再调用 image2 生图。"
+  },
+  "natural_language_multistep_fallback_enabled": {
+    "description": "多步生图兜底调用 image2",
+    "type": "bool",
+    "default": true,
+    "hint": "开启后，多步请求在 LLM 搜索/整理完成但未成功调用 openai_image_generation 时，插件会从 LLM 回复中提取最终提示词并兜底调用 image2。"
+  },
+  "llm_auto_optimize": {
+    "description": "启用 LLM 提示词优化",
+    "type": "bool",
+    "default": false,
+    "hint": "开启后，会先使用大语言模型优化用户输入的提示词，再提交给绘图接口。"
+  },
+  "llm_use_same_credentials": {
+    "description": "LLM 复用主接口配置",
+    "type": "bool",
+    "default": true,
+    "hint": "开启后，LLM 默认复用主绘图接口的 api_key、base_url 和请求头。"
+  },
+  "llm_api_key": {
+    "description": "LLM API Key",
+    "type": "string",
+    "default": "",
+    "hint": "关闭“LLM 复用主接口配置”后生效。"
+  },
+  "llm_base_url": {
+    "description": "LLM Base URL",
+    "type": "string",
+    "default": "https://api.openai.com/v1",
+    "hint": "关闭“LLM 复用主接口配置”后生效。"
+  },
+  "llm_model": {
+    "description": "LLM 模型",
+    "type": "string",
+    "default": "gpt-4.1-mini",
+    "hint": "用于优化绘图提示词的大语言模型名称，可按中转站要求自定义。"
+  },
+  "llm_extra_headers": {
+    "description": "LLM 额外请求头",
+    "type": "text",
+    "default": "",
+    "hint": "关闭“LLM 复用主接口配置”后生效。推荐使用多行 Key: Value 格式，也兼容 JSON。"
+  },
+  "llm_timeout_seconds": {
+    "description": "LLM 请求超时(秒)",
+    "type": "float",
+    "default": 60,
+    "hint": "提示词优化通常比绘图快，建议 30-120 秒。"
+  },
+  "llm_prompt_preview_chars": {
+    "description": "优化提示词预览长度",
+    "type": "int",
+    "default": 240,
+    "hint": "控制群消息里展示多少个优化后提示词字符；完整内容仍会写入 AstrBot 日志。"
+  },
+  "llm_max_prompt_chars": {
+    "description": "优化提示词最大长度",
+    "type": "int",
+    "default": 0,
+    "hint": "0 表示不限制；大于 0 时，超过该长度的优化提示词会先截断再送去绘图，可用于规避中转站长提示词超时。"
+  },
+  "llm_system_prompt": {
+    "description": "LLM 优化提示词",
+    "type": "text",
+    "default": "你是专业的绘图提示词优化助手。请将用户原始需求整理为适合 OpenAI 图像模型的高质量中文提示词。保留用户核心意图，不要编造未提及的角色设定。若用户提供了参考图，请将提示词写成“参考图仅用于角色形象/画风参考，不要照搬参考图中的文字、水印、版式与背景元素”。只输出优化后的最终提示词，不要输出解释、标题、引号或 markdown。",
+    "hint": "会作为 system prompt 发送给 LLM，可按自己的出图风格自定义。"
+  },
+  "text_to_image_commands": {
+    "description": "文生图触发词",
+    "type": "list",
+    "default": [
+      "/img"
+    ],
+    "hint": "支持多个触发词，例如 /img,/draw。"
+  },
+  "image_to_image_commands": {
+    "description": "图生图触发词",
+    "type": "list",
+    "default": [
+      "/img2img"
+    ],
+    "hint": "支持多个触发词。"
+  },
+  "mixed_image_commands": {
+    "description": "文加图触发词",
+    "type": "list",
+    "default": [
+      "/imgmix"
+    ],
+    "hint": "支持多个触发词，适合参考图 + 文本提示词的场景。"
+  },
+  "image_edit_commands": {
+    "description": "局部编辑触发词",
+    "type": "list",
+    "default": [
+      "/imgedit"
+    ],
+    "hint": "支持多个触发词。"
+  },
+  "input_mode_commands": {
+    "description": "输入模式触发词",
+    "type": "list",
+    "default": [
+      "/imgmode"
+    ],
+    "hint": "支持多个触发词。"
+  }
+}
