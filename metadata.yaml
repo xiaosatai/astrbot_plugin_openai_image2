@@ -1,6 +1,6 @@
 name: astrbot_plugin_openai_image2
 display_name: OpenAI Image 2
 desc: 基于 OpenAI 兼容图片接口的 AstrBot 绘图插件，支持文生图、图生图、局部编辑和输入模式。
-version: v0.1.0
+version: v0.1.1
 author: Codex
 repo: "https://github.com/xiaosatai/astrbot_plugin_openai_image2"

@@ -239,6 +239,9 @@ class OpenAIImage2Plugin(Star):
             return False
         if not text or text.startswith("/"):
             return False
+        if self._is_non_generation_image_request(text, event):
+            logger.info("自然语言消息不是生图意图，放行给后续处理: text=%s", text[:200])
+            return False
         if bool(self.conf.get("natural_language_multistep_passthrough_enabled", True)):
             if self._should_passthrough_for_llm_planning(text):
                 logger.info("自然语言生图放行给 LLM 多步处理: text=%s", text[:200])
@@ -1747,6 +1750,162 @@ class OpenAIImage2Plugin(Star):
         if len(text) <= 80 and ("生成" in text or "画" in text or "做" in text):
             score += 1
         return score >= 2
+
+    def _is_non_generation_image_request(self, text: str, event: AstrMessageEvent) -> bool:
+        normalized = text.strip().lower()
+        has_image_source = bool(self._collect_image_sources(event))
+        if not text:
+            return False
+
+        generation_terms = (
+            "生成",
+            "画",
+            "绘制",
+            "出图",
+            "做图",
+            "做一张",
+            "画一张",
+            "来一张",
+            "帮我画",
+            "帮我做",
+            "改成",
+            "修改",
+            "替换",
+            "去掉",
+            "删除",
+            "加上",
+            "添加",
+            "局部",
+            "重绘",
+            "参考图",
+            "按这张图",
+            "照着",
+            "同款",
+            "海报",
+            "封面",
+            "壁纸",
+            "头像",
+            "插画",
+            "create",
+            "generate",
+            "draw",
+            "make",
+            "poster",
+            "wallpaper",
+            "cover",
+            "avatar",
+            "icon",
+        )
+        creative_generation_terms = (
+            "画",
+            "绘制",
+            "出图",
+            "做图",
+            "做一张",
+            "画一张",
+            "来一张",
+            "帮我画",
+            "帮我做",
+            "改成",
+            "修改",
+            "替换",
+            "去掉",
+            "删除",
+            "加上",
+            "添加",
+            "局部",
+            "重绘",
+            "参考图",
+            "按这张图",
+            "照着",
+            "同款",
+            "海报",
+            "封面",
+            "壁纸",
+            "头像",
+            "插画",
+            "室内图",
+            "效果图",
+            "draw",
+            "poster",
+            "wallpaper",
+            "cover",
+            "avatar",
+            "icon",
+        )
+        analysis_terms = (
+            "是否属实",
+            "属实",
+            "真假",
+            "真伪",
+            "真的假的",
+            "是不是假的",
+            "是不是p",
+            "是不是 p",
+            "p图",
+            "ps",
+            "伪造",
+            "辟谣",
+            "谣言",
+            "查证",
+            "核实",
+            "验证",
+            "鉴定",
+            "识别",
+            "判断",
+            "分析",
+            "看一下",
+            "看看",
+            "搜一下",
+            "搜搜",
+            "搜索",
+            "查询",
+            "查一下",
+            "查找",
+            "联网",
+            "来源",
+            "出处",
+            "原图",
+            "原始图片",
+            "图片内容",
+            "图里",
+            "图中",
+            "这张图是什么",
+            "是什么图",
+            "ai生成",
+            "ai 生成",
+            "是不是ai",
+            "是不是 ai",
+            "是ai生成",
+            "是 ai 生成",
+            "ai画的",
+            "ai 画的",
+            "ai图",
+            "ai 图",
+            "机器生成",
+            "模型生成",
+            "fact check",
+            "verify",
+            "source",
+            "authentic",
+            "real or fake",
+            "reverse image",
+            "search",
+        )
+        has_generation = any(term in text or term in normalized for term in generation_terms)
+        has_analysis = any(term in text or term in normalized for term in analysis_terms)
+        has_creative_generation = any(
+            term in text or term in normalized for term in creative_generation_terms
+        )
+        if has_analysis and not has_generation:
+            return True
+        if has_image_source and has_analysis and any(
+            term in text for term in ("是否", "是不是", "真假", "真伪", "属实", "来源", "出处")
+        ):
+            return True
+        if has_image_source and has_analysis and not has_creative_generation:
+            return True
+        return False
 
     def _should_passthrough_for_llm_planning(self, text: str) -> bool:
         normalized = text.strip().lower()
